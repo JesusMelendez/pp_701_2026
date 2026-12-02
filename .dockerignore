@@ -1,0 +1,6 @@
+.git
+datos
+datasets
+**/__pycache__
+**/*.pyc
+uv.lock

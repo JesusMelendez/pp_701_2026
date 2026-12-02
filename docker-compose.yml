@@ -1,0 +1,50 @@
+services:
+  minio:
+    build: ./docker/minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    build: ./docker/minio
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 admin password123; do sleep 2; done;
+      mc mb --ignore-existing local/lakehouse;
+      "
+
+  hive-metastore:
+    image: apache/hive:3.1.3
+    environment:
+      SERVICE_NAME: metastore
+      HIVE_CUSTOM_CONF_DIR: /opt/hive-conf
+      HADOOP_CLASSPATH: /opt/hadoop/share/hadoop/tools/lib/*
+    volumes:
+      - ./docker/hive:/opt/hive-conf:ro
+    ports:
+      - "9083:9083"
+
+  observatorio:
+    build: .
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+      hive-metastore:
+        condition: service_started
+    volumes:
+      - datasets:/home/joyvan/work/cuidados_observatorio/datasets
+      - ./datasets/export:/home/joyvan/work/cuidados_observatorio/datasets/export
+      - ./datos/enasic_2022.zip:/zips/enasic_2022.zip:ro
+      - ./datos/enut_2024.zip:/zips/enut_2024.zip:ro
+
+volumes:
+  minio-data:
+  datasets:
