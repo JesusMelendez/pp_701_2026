@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatorio de Datos · Economía del Cuidado Infantil (0–11 años)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <style>
+    :root {
+      /* Paleta institucional SECIHTI / UNRC */
+      --navy: #003057;
+      --navy-dark: #00213d;
+      --navy-light: #e8eef4;
+      --guinda: #942040;
+      --guinda-bg: #f9eef1;
+      --turquesa: #00BEB2;
+      --turquesa-dark: #00968c;
+      --turquesa-bg: #e6f9f7;
+      --dorado: #BC955C;
+      --dorado-bg: #fbf6ee;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dce2ea;
+      --text: #0f1f33;
+      --muted: #526175;
+      --shadow: 0 2px 6px rgba(0, 48, 87, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header compacto institucional */
+    header {
+      background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 65%, #004275 100%);
+      color: #ffffff;
+      padding: 8px 18px;
+      border-bottom: 3px solid var(--dorado);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-left h1 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .header-left p {
+      font-size: 0.72rem;
+      color: #d0dfed;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge-inst {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--dorado);
+      color: #fdf6ea;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .dot-turq {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--turquesa);
+    }
+    .guide-toggle-btn {
+      background: var(--dorado);
+      color: var(--navy-dark);
+      border: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .guide-toggle-btn:hover { filter: brightness(1.08); }
+    .guide-toggle-btn.active {
+      background: var(--turquesa);
+      color: var(--navy-dark);
+    }
+
+    /* Contenedor principal de 3 columnas */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 205px 215px 1fr;
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Columna 1: Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .side-group-title {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--dorado);
+      margin-bottom: 6px;
+      padding-left: 4px;
+    }
+    .v-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tab-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tab-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .tab-btn:hover {
+      background: var(--navy-light);
+      border-color: var(--navy);
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+      border-left: 4px solid var(--turquesa);
+    }
+    .tab-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: rgba(188, 149, 92, 0.22);
+      color: var(--dorado);
+      font-size: 0.7rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .tab-btn.active .tab-num {
+      background: var(--turquesa);
+      color: var(--navy-dark);
+    }
+
+    /* Botón discreto (?) para abrir explicación en el panel desplegable */
+    .info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 48, 87, 0.22);
+      background: rgba(0, 48, 87, 0.06);
+      color: var(--navy);
+      font-size: 0.66rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+    .info-btn:hover {
+      background: var(--dorado);
+      border-color: var(--dorado);
+      color: var(--navy-dark);
+      transform: scale(1.08);
+    }
+    .tab-btn.active .info-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+    }
+    .tab-btn.active .info-btn:hover {
+      background: var(--turquesa);
+      color: var(--navy-dark);
+    }
+
+    .side-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+    }
+    .v-seg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .seg-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg-btn:hover { background: #edf2f7; color: var(--text); }
+    .seg-btn.active[data-sexo="Total"] {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .seg-btn.active[data-sexo="Mujer"] {
+      background: var(--guinda);
+      color: #ffffff;
+      border-color: var(--guinda);
+    }
+    .seg-btn.active[data-sexo="Hombre"] {
+      background: var(--turquesa-dark);
+      color: #ffffff;
+      border-color: var(--turquesa-dark);
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .gov-mini {
+      background: var(--dorado-bg);
+      border: 1px solid #e6d1b1;
+      border-left: 3px solid var(--dorado);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.67rem;
+      color: #5c431d;
+    }
+
+    /* Columna 2: 4 Tarjetas KPI verticales limpias */
+    .kpi-column {
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+      min-height: 0;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--navy);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+    .kpi-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 48, 87, 0.12);
+    }
+    .kpi-card.turquesa { border-left-color: var(--turquesa); }
+    .kpi-card.guinda { border-left-color: var(--guinda); }
+    .kpi-card.dorado { border-left-color: var(--dorado); }
+    .kpi-card.navy { border-left-color: var(--navy); }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .kpi-title {
+      font-size: 0.67rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .kpi-val {
+      font-size: 1.52rem;
+      font-weight: 800;
+      margin: 2px 0;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-card.guinda .kpi-val { color: var(--guinda); }
+    .kpi-card.turquesa .kpi-val { color: var(--turquesa-dark); }
+    .kpi-card.dorado .kpi-val { color: #8c662e; }
+    .kpi-sub {
+      font-size: 0.70rem;
+      color: var(--muted);
+    }
+
+    /* Columna 3: Área de Visualización sin texto innecesario */
+    .content-area {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .view-section {
+      display: none;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+    .view-section.active {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+    #tab-enut.active .card:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .chart-box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* ========================================================================
+       PANEL DESPLEGABLE LATERAL (GUÍA DE LECTURA E INTERPRETACIÓN)
+       ======================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 51, 0.28);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .guide-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 390px;
+      max-width: 92vw;
+      height: 100vh;
+      background: var(--surface);
+      border-left: 3px solid var(--dorado);
+      box-shadow: -8px 0 28px rgba(0, 33, 61, 0.22);
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .guide-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      background: var(--navy-dark);
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--dorado);
+      flex-shrink: 0;
+    }
+    .drawer-head h2 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .drawer-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .drawer-close:hover {
+      background: var(--guinda);
+      border-color: var(--guinda);
+    }
+
+    .drawer-subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--navy-light);
+      padding: 6px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .d-subtab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--navy);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .d-subtab.active {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: all 0.2s;
+    }
+    .note-item.turquesa { border-left-color: var(--turquesa); }
+    .note-item.guinda { border-left-color: var(--guinda); }
+    .note-item.dorado { border-left-color: var(--dorado); }
+    .note-item.highlighted {
+      background: var(--dorado-bg);
+      border-color: var(--dorado);
+      box-shadow: 0 0 0 2px rgba(188, 149, 92, 0.35);
+    }
+    .note-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .note-item-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .note-item-src {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.64rem;
+      background: var(--navy-light);
+      color: var(--navy);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .note-item p {
+      font-size: 0.75rem;
+      color: #334155;
+      line-height: 1.42;
+    }
+
+    /* Tooltip flotante breve */
+    #smartTooltip {
+      position: fixed;
+      z-index: 9999;
+      max-width: 240px;
+      background: var(--navy-dark);
+      color: #ffffff;
+      border: 1px solid var(--dorado);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.71rem;
+      line-height: 1.3;
+      box-shadow: 0 6px 16px rgba(0, 20, 40, 0.26);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    #smartTooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      html, body { height: auto; overflow: auto; }
+      .app-shell { height: auto; overflow: visible; }
+      .workspace { grid-template-columns: 1fr; }
+      .kpi-column { grid-template-rows: auto; grid-template-columns: repeat(2, 1fr); }
+      .view-section.active { grid-template-columns: 1fr; grid-template-rows: auto; }
+      .chart-box { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="smartTooltip"></div>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<!-- PANEL LATERAL DESPLEGABLE CON TODAS LAS EXPLICACIONES -->
+<aside class="guide-drawer" id="guideDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2><span class="dot-turq"></span> Guía de Lectura e Indicadores</h2>
+    <button class="drawer-close" id="btnCloseDrawer" title="Cerrar guía">✕</button>
+  </div>
+  <div class="drawer-subtabs">
+    <button class="d-subtab active" data-dtab="graficos">Gráficos Módulo</button>
+    <button class="d-subtab" data-dtab="kpis">Tarjetas KPI</button>
+    <button class="d-subtab" data-dtab="modulos">Los 4 Módulos</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="app-shell">
+  <header>
+    <div class="header-left">
+      <h1>Observatorio de Datos · Economía del Cuidado Infantil (0–11 años)</h1>
+      <p>Fuentes: ENASIC 2022 y ENUT 2024</p>
+    </div>
+    <div class="header-right">
+      <button class="guide-toggle-btn" id="btnOpenGuide" title="Despliega el panel lateral con las definiciones de tarjetas, gráficos y módulos">
+        <span>☰</span>
+        <span>Guía de lectura</span>
+      </button>
+      <div class="badge-inst">
+        <span class="dot-turq"></span>
+        <span>Vista Ejecutiva</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- COLUMNA 1: PESTAÑAS VERTICALES (4 MÓDULOS) Y FILTROS -->
+    <aside class="sidebar">
+      <div>
+        <div class="side-group-title">Módulos</div>
+        <div class="v-tabs">
+          <button class="tab-btn active" data-tab="infancia">
+            <span class="tab-btn-left"><span class="tab-num">1</span><span>Cobertura y Brechas</span></span>
+            <span class="info-btn" data-guide-type="modulos" data-guide-id="mod-infancia" data-tip="Ver descripción del Módulo 1">?</span>
+          </button>
+          <button class="tab-btn" data-tab="redes">
+            <span class="tab-btn-left"><span class="tab-num">2</span><span>Redes y Apoyos (0–5)</span></span>
+            <span class="info-btn" data-guide-type="modulos" data-guide-id="mod-redes" data-tip="Ver descripción del Módulo 2">?</span>
+          </button>
+          <button class="tab-btn" data-tab="cuidadores">
+            <span class="tab-btn-left"><span class="tab-num">3</span><span>Quienes Cuidan (0–5)</span></span>
+            <span class="info-btn" data-guide-type="modulos" data-guide-id="mod-cuidadores" data-tip="Ver descripción del Módulo 3">?</span>
+          </button>
+          <button class="tab-btn" data-tab="enut">
+            <span class="tab-btn-left"><span class="tab-num">4</span><span>Carga Horaria</span></span>
+            <span class="info-btn" data-guide-type="modulos" data-guide-id="mod-enut" data-tip="Ver descripción del Módulo 4">?</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="side-filters">
+        <div>
+          <div class="side-group-title">Corte por Sexo</div>
+          <div class="v-seg-group" id="sexoFilter">
+            <button class="seg-btn active" data-sexo="Total">Total Nacional</button>
+            <button class="seg-btn" data-sexo="Mujer">Mujer / Niña</button>
+            <button class="seg-btn" data-sexo="Hombre">Hombre / Niño</button>
+          </div>
+        </div>
+
+        <div id="temaFilterWrap" style="display:none;">
+          <div class="side-group-title">Dimensión Cuidador</div>
+          <select id="temaSelect">
+            <option value="Condiciones laborales">Condiciones laborales</option>
+            <option value="Percepción">Percepción y desgaste</option>
+            <option value="Tareas de cuidado de 0 a 5 años">Tareas cotidianas</option>
+          </select>
+        </div>
+
+        <div id="entidadFilterWrap" style="display:none;">
+          <div class="side-group-title">Entidad (solo ENUT)</div>
+          <select id="entidadSelect">
+            <option value="Total">Total nacional</option>
+            <option value="Ciudad de México">Ciudad de México</option>
+            <option value="Estado de México">Estado de México</option>
+            <option value="Otra entidad">Otra entidad</option>
+          </select>
+        </div>
+
+        <div class="gov-mini" id="govBannerText">
+          Confidencialidad INEGI: celdas <strong>n &lt; 5</strong> suprimidas.
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUMNA 2: 4 TARJETAS KPI VERTICALES -->
+    <section class="kpi-column" id="kpiGrid"></section>
+
+    <!-- COLUMNA 3: ÁREA DE VISUALIZACIÓN LIMPIA -->
+    <main class="content-area">
+      <!-- VISTA 1 -->
+      <section class="view-section active" id="tab-infancia">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Cobertura vs. Brecha Infantil (0–11 años)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-brecha011" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartBrecha011"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Cobertura por Edad Simple (0–5 años)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-edad05" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartEdad05"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Distribución Etaria (0–5 años)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-pob05" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartPobEdad05"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Peso en la Demanda Nacional</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-contexto" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartContextoInfantil"></canvas></div>
+        </div>
+      </section>
+
+      <!-- VISTA 2 -->
+      <section class="view-section" id="tab-redes">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Apoyos Complementarios Deseados (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-apoyos" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartApoyos"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Parentesco de Apoyo Externo</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-parentesco" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartParentesco"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Personas del Hogar que Cuidan (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-hogar" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartPersonasHogar"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Modalidad y Financiamiento (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-modalidad" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartModalidad05"></canvas></div>
+        </div>
+      </section>
+
+      <!-- VISTA 3 -->
+      <section class="view-section" id="tab-cuidadores">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Participación Económica (PEA)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-pea" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartPEA"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Prestaciones en Cuidadores Remunerados</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-prestaciones" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartPrestaciones"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Edad de Personas Cuidadoras (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-perfil" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartPerfilEdad"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="tituloBinarios">Condiciones Laborales (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-binarios" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartBinarios"></canvas></div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: ENUT 2024 -->
+      <section class="view-section" id="tab-enut">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Horas de Cuidado por Edad (0–5)</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-enut-edad" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartEnutEdad"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Horas por Entidad</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-enut-ent" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartEnutEntidad"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Horas según Actividad Económica</span>
+            <button class="info-btn" data-guide-type="graficos" data-guide-id="g-enut-aee" data-tip="Ver interpretación en Guía de lectura">?</button>
+          </div>
+          <div class="chart-box"><canvas id="chartEnutAee"></canvas></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+Chart.register(ChartDataLabels);
+
+const PALETTE = {
+  navy: "#003057",
+  guinda: "#942040",
+  turquesa: "#00BEB2",
+  turquesaDark: "#00968c",
+  dorado: "#BC955C"
+};
+
+// Diccionario de explicaciones en el panel desplegable
+const GUIDE_CONTENT = {
+  modulos: [
+    {
+      id: "mod-infancia",
+      title: "Módulo 1 · Cobertura y Brechas (0–11 años)",
+      src: "ENASIC 2022",
+      color: "turquesa",
+      text: "Evalúa el volumen de niñas y niños de 0 a 11 años y qué proporción cuenta con cuidado adulto efectivo frente a la brecha de desatención por edad simple y sexo."
+    },
+    {
+      id: "mod-redes",
+      title: "Módulo 2 · Redes y Apoyos (0–5 años)",
+      src: "ENASIC 2022",
+      color: "navy",
+      text: "Analiza la concentración del cuidado en 1 sola persona dentro del hogar, el rol intergeneracional de abuelas y tías desde otro hogar y los servicios complementarios demandados."
+    },
+    {
+      id: "mod-cuidadores",
+      title: "Módulo 3 · Quienes Cuidan (0–5 años)",
+      src: "ENASIC 2022",
+      color: "guinda",
+      text: "Mide la penalización laboral en las personas cuidadoras (tasa PEA y acceso a guarderías), su estructura de edad, desgaste físico/emocional y tareas directas."
+    },
+    {
+      id: "mod-enut",
+      title: "Módulo 4 · Carga Horaria (0–5 años)",
+      src: "ENUT 2024",
+      color: "dorado",
+      text: "Promedio de horas semanales dedicadas al cuidado de integrantes de 0 a 5 años, con y sin cuidados pasivos, por sexo, edad, entidad y actividad económica. No se cruza con ENASIC."
+    }
+  ],
+  kpisEnasic: [
+    {
+      id: "kpi-1",
+      title: "Cobertura Infantil (0–11 años)",
+      src: "brecha_0a11",
+      color: "turquesa",
+      text: "Porcentaje de niñas y niños de 0 a 11 años que cuentan con cuidado adulto efectivo respecto al total poblacional de ese grupo de edad."
+    },
+    {
+      id: "kpi-2",
+      title: "Brecha sin Cuidado (0–11 años)",
+      src: "brecha_0a11",
+      color: "guinda",
+      text: "Proporción complementaria de niñas y niños de 0 a 11 años que no reciben cuidado adulto efectivo (déficit de atención directa)."
+    },
+    {
+      id: "kpi-3",
+      title: "Cuidadora Mujer (0–5 años)",
+      src: "n05_distribuciones",
+      color: "dorado",
+      text: "Porcentaje de niñas y niños de 0 a 5 años cuya persona cuidadora principal dentro del hogar es mujer, junto con el porcentaje que recibe apoyo externo."
+    },
+    {
+      id: "kpi-4",
+      title: "PEA Cuidadores (0–5 años)",
+      src: "cui05_pea",
+      color: "navy",
+      text: "Tasa de participación en la Población Económicamente Activa (trabaja o busca empleo) de quienes cuidan primera infancia frente al total de cuidadores."
+    }
+  ],
+  kpisEnut: [
+    {
+      id: "kpi-1",
+      title: "Horas con cuidados pasivos",
+      src: "ENUT 2024",
+      color: "turquesa",
+      text: "Promedio semanal de cuidado a integrantes del hogar de 0 a 5 años incluyendo cuidados pasivos (estar al pendiente). Incluye la fila de 60 años y más."
+    },
+    {
+      id: "kpi-2",
+      title: "Horas sin cuidados pasivos",
+      src: "ENUT 2024",
+      color: "navy",
+      text: "Promedio semanal de cuidado directo a integrantes del hogar de 0 a 5 años sin contabilizar el tiempo de supervisión pasiva."
+    },
+    {
+      id: "kpi-3",
+      title: "Brecha con cuidados pasivos",
+      src: "ENUT 2024",
+      color: "guinda",
+      text: "Diferencia en horas semanales (Mujeres − Hombres) en el promedio con cuidados pasivos para la entidad seleccionada."
+    },
+    {
+      id: "kpi-4",
+      title: "Brecha sin cuidados pasivos",
+      src: "ENUT 2024",
+      color: "dorado",
+      text: "Diferencia en horas semanales (Mujeres − Hombres) en el promedio de cuidado directo sin tiempo pasivo."
+    }
+  ],
+  graficos: {
+    infancia: [
+      {
+        id: "g-brecha011",
+        title: "Cobertura vs. Brecha Infantil (0–11 años)",
+        src: "brecha_0a11",
+        color: "navy",
+        text: "Contrasta al 100% la proporción atendida (94.02%) frente al déficit de cuidado (5.98%, equivalente a 1.39M de menores). La desatención es mayor en niños (6.28%) que en niñas (5.67%)."
+      },
+      {
+        id: "g-edad05",
+        title: "Cobertura por Edad Simple (0–5 años)",
+        src: "n05_recibe",
+        color: "guinda",
+        text: "Evolución de la atención adulta año con año. Entre los 0 y 4 años supera el 98%, pero cae a 96.73% a los 5 años (baja a 94.25% en niñas) en la transición preescolar-primaria."
+      },
+      {
+        id: "g-pob05",
+        title: "Distribución Etaria (0–5 años)",
+        src: "n05_poblacion",
+        color: "turquesa",
+        text: "Porcentaje que representa cada edad simple dentro del universo de 10.53 millones de primera infancia: los grupos de 3 años (20.25%) y 5 años (19.10%) concentran la mayor proporción."
+      },
+      {
+        id: "g-contexto",
+        title: "Peso en la Demanda Nacional",
+        src: "demanda_cuidados",
+        color: "dorado",
+        text: "Compara el porcentaje de población infantil (18.11% del total nacional: 9.93% escolar y 8.18% primera infancia) frente a adultos mayores (15.49%) y personas con discapacidad (4.37%)."
+      }
+    ],
+    redes: [
+      {
+        id: "g-apoyos",
+        title: "Apoyos Complementarios Deseados (0–5)",
+        src: "n05_apoyos",
+        color: "navy",
+        text: "Servicios solicitados en hogares donde el menor requiere más tiempo o tipo de cuidado (respuesta múltiple): 70.38% pide estimulación y 60.14% requiere estancias, guarderías o preescolar."
+      },
+      {
+        id: "g-parentesco",
+        title: "Parentesco de Apoyo Externo",
+        src: "n05_distribuciones",
+        color: "guinda",
+        text: "Distribución porcentual de quién cuida al menor dentro del 18.18% que recibe apoyo desde otro hogar: abuelas (64.30%) y tías (15.77%) concentran cuatro de cada cinco apoyos."
+      },
+      {
+        id: "g-hogar",
+        title: "Personas del Hogar que Cuidan (0–5)",
+        src: "n05_distribuciones",
+        color: "turquesa",
+        text: "Nivel de corresponsabilidad interna según cuántos integrantes de la vivienda participan: en 66.40% de los hogares el cuidado recae en 1 sola persona y en 1.34% nadie en casa lo cuida."
+      },
+      {
+        id: "g-modalidad",
+        title: "Modalidad y Financiamiento (0–5)",
+        src: "n05_distribuciones",
+        color: "dorado",
+        text: "Cinco rasgos operativos: 96.38% tiene cuidadora principal mujer y 98.42% se resuelve sin pago en casa; solo 12.88% del apoyo externo es remunerado."
+      }
+    ],
+    cuidadores: [
+      {
+        id: "g-pea",
+        title: "Participación Económica (PEA)",
+        src: "cui05_pea",
+        color: "guinda",
+        text: "Porcentaje de personas cuidadoras de 15+ años que trabaja o busca empleo activamente. Muestra una brecha de 44.8 puntos: 48.10% en mujeres cuidadoras 0–5 vs. 92.96% en hombres."
+      },
+      {
+        id: "g-prestaciones",
+        title: "Prestaciones en Cuidadores Remunerados",
+        src: "prestaciones",
+        color: "navy",
+        text: "Porcentaje de cuidadores con empleo remunerado que cuenta con prestaciones de ley: apenas 28.54% tiene acceso a guardería o estancia infantil (29.03% en mujeres)."
+      },
+      {
+        id: "g-perfil",
+        title: "Edad de Personas Cuidadoras (0–5)",
+        src: "cui05_perfil",
+        color: "turquesa",
+        text: "El 89.59% de quienes cuidan primera infancia tiene entre 18 y 44 años (46.85% de 18–29 y 42.74% de 30–44), etapa crítica de inserción laboral y productiva."
+      },
+      {
+        id: "g-binarios",
+        title: "Indicador Dinámico Cuidador",
+        src: "cui05_binarios",
+        color: "dorado",
+        text: "Cambia según el filtro «Dimensión Cuidador» en la barra izquierda: muestra restricciones de horario laboral (59.49% quiere cambiar horario), agotamiento o tareas directas."
+      }
+    ],
+    enut: [
+      {
+        id: "g-enut-edad",
+        title: "Horas de Cuidado por Edad (0–5)",
+        src: "ENUT 2024",
+        color: "navy",
+        text: "Promedio semanal con cuidados pasivos (punto guinda) y sin cuidados pasivos (punto azul) por grupo de edad. No se grafica la fila de 60 años y más, aunque sí integra el total de las tarjetas."
+      },
+      {
+        id: "g-enut-ent",
+        title: "Horas por Entidad",
+        src: "ENUT 2024",
+        color: "guinda",
+        text: "Contrasta el promedio semanal de horas de cuidado (0–5 años) entre Ciudad de México, Estado de México y el resto del país según el sexo seleccionado."
+      },
+      {
+        id: "g-enut-aee",
+        title: "Horas según Actividad Económica",
+        src: "ENUT 2024",
+        color: "turquesa",
+        text: "Horas semanales con cuidados pasivos según condición de actividad económica específica. Las celdas con menos de 5 casos se muestran como n<5 y los cruces no disponibles como —."
+      }
+    ]
+  }
+};
+
+const DATA = {
+  brecha011: {
+    Total: { cob: 94.02, brechaPct: 5.98, pob: 23333694, brechaPob: 1394325 },
+    Mujer: { cob: 94.33, brechaPct: 5.67, pob: 11492444, brechaPob: 651244 },
+    Hombre: { cob: 93.72, brechaPct: 6.28, pob: 11841250, brechaPob: 743081 }
+  },
+  pobEdad05Pct: {
+    edades: ["0 años", "1 año", "2 años", "3 años", "4 años", "5 años"],
+    Total: [15.01, 13.79, 14.95, 20.25, 16.91, 19.10],
+    Mujer: [16.10, 14.18, 15.53, 20.84, 16.65, 16.69],
+    Hombre: [13.95, 13.40, 14.37, 19.68, 17.15, 21.44]
+  },
+  edad05: {
+    edades: ["0 años", "1 año", "2 años", "3 años", "4 años", "5 años"],
+    Total: [99.62, 100.00, 99.30, 99.84, 98.92, 96.73],
+    Mujer: [100.00, 100.00, 98.65, 99.83, 99.64, 94.25],
+    Hombre: [99.20, 100.00, 100.00, 99.86, 98.20, 98.64]
+  },
+  contextoInfantil: {
+    grupos: ["0–11 años (Infantil)", "6–11 años (Escolar)", "0–5 años (1ª Infancia)", "60+ años (Ref.)", "Discapacidad (Ref.)"],
+    Total: [18.11, 9.93, 8.18, 15.49, 4.37],
+    Mujer: [17.08, 9.35, 7.73, 16.28, 4.60],
+    Hombre: [19.23, 10.57, 8.66, 14.63, 4.11]
+  },
+  apoyos05: {
+    indicadores: [
+      "Estimulación / actividades",
+      "Estancia / guardería / preesc.",
+      "Más apoyo en el hogar",
+      "Familiares de otro hogar",
+      "Niñera(o)",
+      "Vecinas(os) o amistades"
+    ],
+    Total: [70.38, 60.14, 55.38, 54.14, 33.25, 13.58],
+    Mujer: [65.20, 52.80, 49.56, 53.95, 31.51, 11.66],
+    Hombre: [75.33, 67.17, 60.97, 54.32, 34.92, 15.42]
+  },
+  parentesco05: {
+    Total: { labels: ["Abuela", "Tía", "Padre", "Otro par. (mujer)", "Enfermera/cuidadora", "Madre", "Sin par. (mujer)", "Abuelo"], pct: [64.30, 15.77, 4.97, 4.23, 3.83, 2.35, 2.09, 1.15] },
+    Mujer: { labels: ["Abuela", "Tía", "Padre", "Otro par. (mujer)"], pct: [66.62, 16.59, 6.22, 3.92] },
+    Hombre: { labels: ["Abuela", "Tía", "Enfermera/cuidadora", "Otro par. (mujer)", "Padre", "Madre", "Sin par. (mujer)"], pct: [62.19, 15.02, 5.19, 4.50, 3.84, 3.24, 2.75] }
+  },
+  personasHogar05: {
+    categorias: ["1 persona", "2 personas", "3 o más", "Nadie (0)"],
+    Total: [66.40, 27.97, 4.30, 1.34],
+    Mujer: [66.11, 28.79, 3.59, 1.51],
+    Hombre: [66.68, 27.16, 4.99, 1.17]
+  },
+  modalidad05: {
+    indicadores: [
+      "Cuidadora principal es Mujer",
+      "Cuidado en hogar es gratuito",
+      "Recibe apoyo de otro hogar",
+      "Apoyo externo es pagado",
+      "Demanda más tiempo/atención"
+    ],
+    Total: [96.38, 98.42, 18.18, 12.88, 6.28],
+    Mujer: [96.09, 98.00, 17.38, 13.50, 6.15],
+    Hombre: [96.66, 98.83, 18.97, 12.31, 6.40]
+  },
+  pea: {
+    Total: { cui05: 55.99, todos: 60.94 },
+    Mujer: { cui05: 48.10, todos: 52.61 },
+    Hombre: { cui05: 92.96, todos: 87.87 }
+  },
+  prestaciones: {
+    indicadores: ["Vacaciones pagadas", "Servicio médico (IMSS/ISSSTE)", "AFORE / Retiro", "Guardería o estancia"],
+    Total: [59.79, 56.54, 49.43, 28.54],
+    Mujer: [58.14, 52.50, 45.99, 29.03],
+    Hombre: [62.78, 63.84, 55.59, 27.63]
+  },
+  perfilEdad05: {
+    categorias: ["15–17 años", "18–29 años", "30–44 años", "45–59 años", "60+ años"],
+    Total: [1.55, 46.85, 42.74, 6.71, 2.14],
+    Mujer: [1.21, 46.43, 44.44, 5.13, 2.80],
+    Hombre: [1.88, 47.27, 41.08, 8.27, 1.50]
+  },
+  binarios05: {
+    "Condiciones laborales": {
+      labels: [
+        "Quiere cambiar horario",
+        "Trabaja < 35 hrs/sem",
+        "Faltó al trabajo por cuidar",
+        "Tiene guardería laboral",
+        "Dejó de trabajar por cuidar"
+      ],
+      Total: [59.49, 43.39, 36.22, 30.12, 10.74],
+      Mujer: [62.15, 51.68, 41.80, 29.85, 13.42],
+      Hombre: [53.10, 23.40, 22.75, 30.78, null]
+    },
+    "Percepción": {
+      labels: [
+        "Satisfecho con apoyo",
+        "Tiempo suficiente",
+        "Reducción tiempo personal",
+        "Cansancio o agotamiento",
+        "Afectación en salud"
+      ],
+      Total: [87.26, 74.15, 61.25, 54.80, 31.40],
+      Mujer: [86.62, 72.10, 64.80, 58.90, 34.20],
+      Hombre: [90.25, 83.75, 44.65, 35.60, 18.30]
+    },
+    "Tareas de cuidado de 0 a 5 años": {
+      labels: [
+        "Vigilar o supervisar",
+        "Alimentar / dar de comer",
+        "Jugar o convivir",
+        "Bañar, vestir o pañal",
+        "Enseñar hábitos / valores",
+        "Dormir o acostar",
+        "Llevar al médico / medicinas",
+        "Atender en la noche",
+        "Llevar/recoger escuela",
+        "Apoyar tareas escolares"
+      ],
+      Total: [96.4, 94.2, 93.5, 91.8, 91.0, 89.7, 88.1, 76.4, 64.5, 58.3],
+      Mujer: [97.5, 96.8, 94.1, 95.4, 92.5, 93.2, 91.6, 82.1, 68.2, 61.4],
+      Hombre: [91.2, 82.0, 90.7, 74.9, 84.0, 73.4, 71.8, 49.8, 47.2, 43.8]
+    }
+  }
+};
+
+const ENUT = {"horas":{"Hombre":{"Ciudad de México":{"15 a 17 años":{"con":3.83,"sin":2.36},"18 a 29 años":{"con":19.95,"sin":11.8},"30 a 44 años":{"con":19.84,"sin":12.03},"45 a 59 años":{"con":14.8,"sin":7.23},"Total":{"con":16.65,"baseCon":343498,"sin":9.91,"baseSin":339822}},"Estado de México":{"15 a 17 años":{"con":10.34,"sin":6.63},"18 a 29 años":{"con":17.63,"sin":8.41},"30 a 44 años":{"con":17.9,"sin":9.79},"45 a 59 años":{"con":12.41,"sin":4.21},"Total":{"con":15.12,"baseCon":986169,"sin":7.85,"baseSin":966097}},"Otra entidad":{"15 a 17 años":{"con":7.49,"sin":4.81},"18 a 29 años":{"con":17.05,"sin":10.53},"30 a 44 años":{"con":17.28,"sin":10.15},"45 a 59 años":{"con":11.34,"sin":6.83},"Total":{"con":14.7,"baseCon":6259991,"sin":8.88,"baseSin":6006931}},"Total":{"15 a 17 años":{"con":7.79,"sin":5.01},"18 a 29 años":{"con":17.21,"sin":10.35},"30 a 44 años":{"con":17.51,"sin":10.22},"45 a 59 años":{"con":11.67,"sin":6.43},"Total":{"con":14.84,"baseCon":7589658,"sin":8.79,"baseSin":7312850}}},"Mujer":{"Ciudad de México":{"15 a 17 años":{"con":7.29,"sin":3.92},"18 a 29 años":{"con":60.55,"sin":27.93},"30 a 44 años":{"con":47.11,"sin":26.04},"45 a 59 años":{"con":16.18,"sin":6.64},"Total":{"con":41.48,"baseCon":491032,"sin":20.98,"baseSin":489572}},"Estado de México":{"15 a 17 años":{"con":15.18,"sin":6.66},"18 a 29 años":{"con":43.22,"sin":20.98},"30 a 44 años":{"con":43.14,"sin":18.73},"45 a 59 años":{"con":26.72,"sin":11.39},"Total":{"con":36.93,"baseCon":1442559,"sin":16.85,"baseSin":1396337}},"Otra entidad":{"15 a 17 años":{"con":15.04,"sin":8.86},"18 a 29 años":{"con":40.07,"sin":22.81},"30 a 44 años":{"con":36.87,"sin":20.39},"45 a 59 años":{"con":19.65,"sin":10.66},"Total":{"con":32.42,"baseCon":9257271,"sin":18.3,"baseSin":9050478}},"Total":{"15 a 17 años":{"con":14.84,"sin":8.49},"18 a 29 años":{"con":41.06,"sin":22.74},"30 a 44 años":{"con":38.3,"sin":20.48},"45 a 59 años":{"con":20.53,"sin":10.56},"Total":{"con":33.4,"baseCon":11190862,"sin":18.24,"baseSin":10936387}}},"Total":{"Ciudad de México":{"15 a 17 años":{"con":5.45,"sin":3.13},"18 a 29 años":{"con":45.5,"sin":21.95},"30 a 44 años":{"con":35.24,"sin":19.92},"45 a 59 años":{"con":15.59,"sin":6.89},"Total":{"con":31.26,"baseCon":834530,"sin":16.44,"baseSin":829394}},"Estado de México":{"15 a 17 años":{"con":12.42,"sin":6.64},"18 a 29 años":{"con":35.39,"sin":17.24},"30 a 44 años":{"con":32.53,"sin":14.95},"45 a 59 años":{"con":20.43,"sin":7.97},"Total":{"con":28.07,"baseCon":2428728,"sin":13.17,"baseSin":2362434}},"Otra entidad":{"15 a 17 años":{"con":11.51,"sin":6.99},"18 a 29 años":{"con":32.32,"sin":18.76},"30 a 44 años":{"con":28.34,"sin":15.97},"45 a 59 años":{"con":16.15,"sin":9.05},"Total":{"con":25.27,"baseCon":15517262,"sin":14.54,"baseSin":15057409}},"Total":{"15 a 17 años":{"con":11.44,"sin":6.83},"18 a 29 años":{"con":33.09,"sin":18.68},"30 a 44 años":{"con":29.29,"sin":16.05},"45 a 59 años":{"con":16.77,"sin":8.78},"Total":{"con":25.9,"baseCon":18780520,"sin":14.45,"baseSin":18249237}}}},"aee":{"Hombre":{"Ciudad de México":{"Desocupada":{"con":null,"sin":null},"Estudiante":{"con":2.66,"sin":1.52},"Jubilada o pensionada":{"con":null,"sin":null},"Ocupada":{"con":18.1,"sin":10.64},"Quehaceres del hogar o cuidados":{"con":null,"sin":null},"Total":{"con":16.65,"sin":9.91}},"Estado de México":{"Desocupada":{"con":46.81,"sin":19.19},"Estudiante":{"con":9.93,"sin":6.34},"Jubilada o pensionada":{"con":null,"sin":null},"Ocupada":{"con":16.12,"sin":8.11},"Otra situación":{"con":null,"sin":null},"Quehaceres del hogar o cuidados":{"con":7.47,"sin":4.25},"Total":{"con":15.12,"sin":7.85}},"Otra entidad":{"Desocupada":{"con":16.92,"sin":10.8},"Estudiante":{"con":7.52,"sin":4.76},"Jubilada o pensionada":{"con":15.65,"sin":7.19},"Ocupada":{"con":15.43,"sin":9.35},"Otra situación":{"con":13.45,"sin":7.04},"Quehaceres del hogar o cuidados":{"con":17.6,"sin":10.41},"Total":{"con":14.7,"sin":8.88}},"Total":{"Desocupada":{"con":23.63,"sin":12.88},"Estudiante":{"con":7.83,"sin":4.99},"Jubilada o pensionada":{"con":12.76,"sin":6.73},"Ocupada":{"con":15.64,"sin":9.26},"Otra situación":{"con":13.45,"sin":7.04},"Quehaceres del hogar o cuidados":{"con":15.51,"sin":9.1},"Total":{"con":14.84,"sin":8.79}}},"Mujer":{"Estado de México":{"Desocupada":{"con":null,"sin":null},"Estudiante":{"con":21.43,"sin":9.06},"Ocupada":{"con":30.99,"sin":14.65},"Otra situación":{"con":null,"sin":null},"Quehaceres del hogar o cuidados":{"con":47.47,"sin":21.25},"Total":{"con":36.93,"sin":16.85}},"Otra entidad":{"Desocupada":{"con":45.25,"sin":27.31},"Estudiante":{"con":11.75,"sin":7.32},"Jubilada o pensionada":{"con":19.71,"sin":11.12},"Ocupada":{"con":31.62,"sin":17.91},"Otra situación":{"con":24.68,"sin":17.04},"Quehaceres del hogar o cuidados":{"con":37.46,"sin":20.81},"Total":{"con":32.42,"sin":18.3}},"Total":{"Desocupada":{"con":42.06,"sin":25.45},"Estudiante":{"con":13.31,"sin":7.53},"Jubilada o pensionada":{"con":19.61,"sin":11.06},"Ocupada":{"con":32.0,"sin":17.74},"Otra situación":{"con":25.22,"sin":16.53},"Quehaceres del hogar o cuidados":{"con":39.17,"sin":20.92},"Total":{"con":33.4,"sin":18.24}},"Ciudad de México":{"Estudiante":{"con":10.25,"sin":5.22},"Jubilada o pensionada":{"con":null,"sin":null},"Ocupada":{"con":39.64,"sin":21.93},"Otra situación":{"con":null,"sin":null},"Quehaceres del hogar o cuidados":{"con":50.82,"sin":22.51},"Total":{"con":41.48,"sin":20.98}}},"Total":{"Ciudad de México":{"Desocupada":{"con":null,"sin":null},"Estudiante":{"con":7.01,"sin":3.79},"Jubilada o pensionada":{"con":null,"sin":null},"Ocupada":{"con":28.69,"sin":16.18},"Otra situación":{"con":null,"sin":null},"Quehaceres del hogar o cuidados":{"con":48.64,"sin":21.61},"Total":{"con":31.26,"sin":16.44}},"Estado de México":{"Desocupada":{"con":40.93,"sin":18.7},"Estudiante":{"con":16.0,"sin":7.74},"Jubilada o pensionada":{"con":null,"sin":null},"Ocupada":{"con":22.85,"sin":11.05},"Otra situación":{"con":null,"sin":null},"Quehaceres del hogar o cuidados":{"con":45.78,"sin":20.51},"Total":{"con":28.07,"sin":13.17}},"Otra entidad":{"Desocupada":{"con":27.72,"sin":17.28},"Estudiante":{"con":9.93,"sin":6.23},"Jubilada o pensionada":{"con":17.19,"sin":8.69},"Ocupada":{"con":22.62,"sin":13.19},"Otra situación":{"con":18.09,"sin":11.0},"Quehaceres del hogar o cuidados":{"con":36.82,"sin":20.49},"Total":{"con":25.27,"sin":14.54}},"Total":{"Desocupada":{"con":30.15,"sin":17.43},"Estudiante":{"con":10.91,"sin":6.43},"Jubilada o pensionada":{"con":15.01,"sin":8.21},"Ocupada":{"con":22.97,"sin":13.09},"Otra situación":{"con":18.55,"sin":11.02},"Quehaceres del hogar o cuidados":{"con":38.37,"sin":20.53},"Total":{"con":25.9,"sin":14.45}}}}};
+
+const ENUT_EDADES = ["15 a 17 años", "18 a 29 años", "30 a 44 años", "45 a 59 años"];
+const ENUT_EDAD_LBL = ["15–17", "18–29", "30–44", "45–59"];
+const ENUT_ENTS = ["Ciudad de México", "Estado de México", "Otra entidad"];
+const ENUT_ENT_LBL = ["CDMX", "Edo. Méx.", "Otra entidad"];
+const ENUT_AEE = ["Ocupada", "Desocupada", "Jubilada o pensionada", "Estudiante", "Quehaceres del hogar o cuidados", "Otra situación"];
+const ENUT_AEE_LBL = ["Ocupada", "Desocupada", "Jubilada o pensionada", "Estudiante", "Quehaceres del hogar", "Otra situación"];
+
+let state = {
+  sexo: "Total",
+  tab: "infancia",
+  tema: "Condiciones laborales",
+  entidad: "Total",
+  drawerOpen: false,
+  drawerTab: "graficos",
+  highlightId: null
+};
+let charts = {};
+
+function fmtNum(n) { return new Intl.NumberFormat("es-MX").format(Math.round(n)); }
+function getColorSexo(s) {
+  if (s === "Mujer") return PALETTE.guinda;
+  if (s === "Hombre") return PALETTE.turquesaDark;
+  return PALETTE.navy;
+}
+
+const dlBarH = {
+  color: "#0f1f33",
+  anchor: "end",
+  align: "right",
+  offset: 4,
+  font: { weight: "bold", size: 10 },
+  formatter: (v) => v === null ? "n<5" : v.toFixed(1) + "%"
+};
+
+const dlBarV = {
+  color: "#0f1f33",
+  anchor: "end",
+  align: "top",
+  offset: 1,
+  font: { weight: "bold", size: 10 },
+  formatter: (v) => v === null ? "" : v.toFixed(1) + "%"
+};
+
+function updateBanner() {
+  const txt = document.getElementById("govBannerText");
+  if (state.tab === "cuidadores" && state.sexo === "Hombre" && state.tema === "Condiciones laborales") {
+    txt.innerHTML = '<strong>"Dejó de trabajar"</strong> en hombres enmascarado (<code>n = 1</code>).';
+  } else if (state.tab === "redes" && state.sexo !== "Total") {
+    txt.innerHTML = `Parentescos con <code>n &lt; 5</code> suprimidos en corte <strong>${state.sexo}</strong>.`;
+  } else if (state.tab === "cuidadores") {
+    txt.innerHTML = 'Filas <strong>No remunerado</strong> (<code>n = 0</code>) suprimidas en prestaciones.';
+  } else if (state.tab === "enut") {
+    txt.innerHTML = 'ENUT 2024 (sin cruce ENASIC). Celdas <strong>n &lt; 5</strong> suprimidas.';
+  } else {
+    txt.innerHTML = 'Confidencialidad INEGI: celdas <strong>n &lt; 5</strong> suprimidas.';
+  }
+}
+
+function enutHoras(sexo, ent, edad) {
+  return (ENUT.horas[sexo] && ENUT.horas[sexo][ent] && ENUT.horas[sexo][ent][edad]) || {};
+}
+
+function enutAee(sexo, ent, cond, ind) {
+  const block = ENUT.aee[sexo] && ENUT.aee[sexo][ent];
+  if (!block || !Object.prototype.hasOwnProperty.call(block, cond)) return { valor: null, estado: "na" };
+  const valor = block[cond][ind];
+  return { valor: valor == null ? null : valor, estado: valor == null ? "sup" : "ok" };
+}
+
+function brechaHoras(ent, ind) {
+  const mujer = enutHoras("Mujer", ent, "Total")[ind];
+  const hombre = enutHoras("Hombre", ent, "Total")[ind];
+  if (mujer == null || hombre == null) return null;
+  return Math.round((mujer - hombre) * 100) / 100;
+}
+
+let kpiAnimToken = 0;
+
+function kpiCountHtml(value, suffix, signed) {
+  if (value == null || !Number.isFinite(value)) {
+    return `<div class="kpi-val">n&lt;5</div>`;
+  }
+  const target = Number(value.toFixed(2));
+  const start = signed && target > 0 ? "+0.00" : "0.00";
+  return `<div class="kpi-val" data-count="${target}" data-decimals="2" data-suffix="${suffix}" data-signed="${signed ? "1" : "0"}">${start}${suffix}</div>`;
+}
+
+function formatKpiAnimated(value, decimals, suffix, signed) {
+  const text = value.toFixed(decimals);
+  const body = signed && Number(text) > 0 ? "+" + text : text;
+  return body + suffix;
+}
+
+function animateKpiValues() {
+  const token = ++kpiAnimToken;
+  const nodes = Array.from(document.querySelectorAll("#kpiGrid .kpi-val[data-count]"));
+  if (!nodes.length) return;
+
+  const paint = (el, value) => {
+    el.textContent = formatKpiAnimated(
+      value,
+      Number(el.dataset.decimals || 2),
+      el.dataset.suffix || "",
+      el.dataset.signed === "1"
+    );
+  };
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    nodes.forEach((el) => paint(el, Number(el.dataset.count)));
+    return;
+  }
+
+  const duration = 750;
+  const start = performance.now();
+
+  function frame(now) {
+    if (token !== kpiAnimToken) return;
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    nodes.forEach((el) => {
+      const target = Number(el.dataset.count);
+      paint(el, t === 1 ? target : target * eased);
+    });
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderKPIsEnut() {
+  const s = state.sexo;
+  const e = state.entidad;
+  const tot = enutHoras(s, e, "Total");
+  const lbl = s === "Mujer" ? "Mujeres" : (s === "Hombre" ? "Hombres" : "Total");
+  const entLbl = e === "Total" ? "Nacional" : e;
+  const gapCon = brechaHoras(e, "con");
+  const gapSin = brechaHoras(e, "sin");
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi-card turquesa" data-guide-type="kpis" data-guide-id="kpi-1">
+      <div class="kpi-top">
+        <span class="kpi-title">Horas con cuidados pasivos</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-1" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(tot.con, " h", false)}
+      <div class="kpi-sub">${lbl} · ${entLbl} · Base ${fmtNum(tot.baseCon || 0)}</div>
+    </div>
+    <div class="kpi-card navy" data-guide-type="kpis" data-guide-id="kpi-2">
+      <div class="kpi-top">
+        <span class="kpi-title">Horas sin cuidados pasivos</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-2" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(tot.sin, " h", false)}
+      <div class="kpi-sub">${lbl} · ${entLbl} · Base ${fmtNum(tot.baseSin || 0)}</div>
+    </div>
+    <div class="kpi-card guinda" data-guide-type="kpis" data-guide-id="kpi-3">
+      <div class="kpi-top">
+        <span class="kpi-title">Brecha con cuidados pasivos</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-3" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(gapCon, " h", true)}
+      <div class="kpi-sub">Mujeres − Hombres · ${entLbl}</div>
+    </div>
+    <div class="kpi-card dorado" data-guide-type="kpis" data-guide-id="kpi-4">
+      <div class="kpi-top">
+        <span class="kpi-title">Brecha sin cuidados pasivos</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-4" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(gapSin, " h", true)}
+      <div class="kpi-sub">Mujeres − Hombres · ${entLbl}</div>
+    </div>
+  `;
+  animateKpiValues();
+}
+
+function renderKPIs() {
+  if (state.tab === "enut") {
+    renderKPIsEnut();
+    return;
+  }
+  const s = state.sexo;
+  const b11 = DATA.brecha011[s];
+  const mod05 = DATA.modalidad05[s];
+  const pea = DATA.pea[s];
+  const lblN = s === "Mujer" ? "Niñas 0–11" : (s === "Hombre" ? "Niños 0–11" : "Total 0–11");
+  const lblC = s === "Mujer" ? "Mujeres" : (s === "Hombre" ? "Hombres" : "Total");
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi-card turquesa" data-guide-type="kpis" data-guide-id="kpi-1">
+      <div class="kpi-top">
+        <span class="kpi-title">Cobertura Infantil (${lblN})</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-1" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(b11.cob, "%", false)}
+      <div class="kpi-sub">Base: ${fmtNum(b11.pob)}</div>
+    </div>
+
+    <div class="kpi-card guinda" data-guide-type="kpis" data-guide-id="kpi-2">
+      <div class="kpi-top">
+        <span class="kpi-title">Brecha sin Cuidado (${lblN})</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-2" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(b11.brechaPct, "%", false)}
+      <div class="kpi-sub">${fmtNum(b11.brechaPob)} menores sin cuidado</div>
+    </div>
+
+    <div class="kpi-card dorado" data-guide-type="kpis" data-guide-id="kpi-3">
+      <div class="kpi-top">
+        <span class="kpi-title">Cuidadora Mujer (0–5 años)</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-3" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(mod05[0], "%", false)}
+      <div class="kpi-sub">Apoyo otro hogar: <strong>${mod05[2].toFixed(2)}%</strong></div>
+    </div>
+
+    <div class="kpi-card navy" data-guide-type="kpis" data-guide-id="kpi-4">
+      <div class="kpi-top">
+        <span class="kpi-title">PEA Cuidadores 0–5 (${lblC})</span>
+        <button class="info-btn" data-guide-type="kpis" data-guide-id="kpi-4" data-tip="Ver definición en Guía de lectura">?</button>
+      </div>
+      ${kpiCountHtml(pea.cui05, "%", false)}
+      <div class="kpi-sub">Total cuidadores PEA: <strong>${pea.todos.toFixed(2)}%</strong></div>
+    </div>
+  `;
+  animateKpiValues();
+}
+
+function destroyChart(id) { if (charts[id]) charts[id].destroy(); }
+
+function renderAllCharts() {
+  const s = state.sexo;
+  const cAct = getColorSexo(s);
+
+  // 1. Brecha Infantil 0-11
+  destroyChart("chartBrecha011");
+  charts["chartBrecha011"] = new Chart(document.getElementById("chartBrecha011"), {
+    type: "bar",
+    data: {
+      labels: ["Niñas (0–11)", "Niños (0–11)", "Total (0–11)"],
+      datasets: [
+        { label: "Con cuidado (%)", data: [94.33, 93.72, 94.02], backgroundColor: PALETTE.navy, borderRadius: 4 },
+        { label: "Sin cuidado (%)", data: [5.67, 6.28, 5.98], backgroundColor: PALETTE.guinda, borderRadius: 4 }
+      ]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: {
+          color: "#fff",
+          font: { weight: "bold", size: 9.5 },
+          formatter: (v) => v.toFixed(1) + "%"
+        }
+      },
+      scales: {
+        x: { stacked: true, max: 100, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { stacked: true, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 2. Cobertura por Edad Simple 0-5
+  destroyChart("chartEdad05");
+  charts["chartEdad05"] = new Chart(document.getElementById("chartEdad05"), {
+    type: "bar",
+    data: {
+      labels: DATA.edad05.edades,
+      datasets: [
+        { label: "Niña (%)", data: DATA.edad05.Mujer, backgroundColor: s === "Hombre" ? "rgba(148,32,64,0.22)" : PALETTE.guinda, borderRadius: 4 },
+        { label: "Niño (%)", data: DATA.edad05.Hombre, backgroundColor: s === "Mujer" ? "rgba(0,190,178,0.25)" : PALETTE.turquesa, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { min: 90, max: 101, ticks: { font: { size: 10 }, callback: v => v + "%" } }
+      }
+    }
+  });
+
+  // 3. Distribución Etaria 0-5 en %
+  destroyChart("chartPobEdad05");
+  charts["chartPobEdad05"] = new Chart(document.getElementById("chartPobEdad05"), {
+    type: "bar",
+    data: {
+      labels: DATA.pobEdad05Pct.edades,
+      datasets: [{ data: DATA.pobEdad05Pct[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarV },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { max: 27, ticks: { font: { size: 10 }, callback: v => v + "%" } }
+      }
+    }
+  });
+
+  // 4. Contexto Demanda Nacional %
+  destroyChart("chartContextoInfantil");
+  charts["chartContextoInfantil"] = new Chart(document.getElementById("chartContextoInfantil"), {
+    type: "bar",
+    data: {
+      labels: DATA.contextoInfantil.grupos,
+      datasets: [{
+        data: DATA.contextoInfantil[s],
+        backgroundColor: [PALETTE.navy, "#1f5382", PALETTE.turquesa, PALETTE.dorado, "#cbd5e1"],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 25, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 5. Apoyos Deseados 0-5 %
+  destroyChart("chartApoyos");
+  charts["chartApoyos"] = new Chart(document.getElementById("chartApoyos"), {
+    type: "bar",
+    data: {
+      labels: DATA.apoyos05.indicadores,
+      datasets: [{ data: DATA.apoyos05[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 92, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 9.5 } } }
+      }
+    }
+  });
+
+  // 6. Parentesco Otro Hogar %
+  destroyChart("chartParentesco");
+  const pObj = DATA.parentesco05[s];
+  charts["chartParentesco"] = new Chart(document.getElementById("chartParentesco"), {
+    type: "bar",
+    data: {
+      labels: pObj.labels,
+      datasets: [{ data: pObj.pct, backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 82, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 9.5 } } }
+      }
+    }
+  });
+
+  // 7. Personas del Hogar %
+  destroyChart("chartPersonasHogar");
+  charts["chartPersonasHogar"] = new Chart(document.getElementById("chartPersonasHogar"), {
+    type: "bar",
+    data: {
+      labels: DATA.personasHogar05.categorias,
+      datasets: [{
+        data: DATA.personasHogar05[s],
+        backgroundColor: [PALETTE.navy, PALETTE.turquesa, PALETTE.dorado, PALETTE.guinda],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarV },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { max: 80, ticks: { font: { size: 10 }, callback: v => v + "%" } }
+      }
+    }
+  });
+
+  // 8. Modalidad y Financiamiento %
+  destroyChart("chartModalidad05");
+  charts["chartModalidad05"] = new Chart(document.getElementById("chartModalidad05"), {
+    type: "bar",
+    data: {
+      labels: DATA.modalidad05.indicadores,
+      datasets: [{ data: DATA.modalidad05[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 115, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 9.5 } } }
+      }
+    }
+  });
+
+  // 9. PEA Cuidadores %
+  destroyChart("chartPEA");
+  charts["chartPEA"] = new Chart(document.getElementById("chartPEA"), {
+    type: "bar",
+    data: {
+      labels: ["Mujer", "Hombre", "Total"],
+      datasets: [
+        { label: "Cuida 0–5 años (%)", data: [48.10, 92.96, 55.99], backgroundColor: PALETTE.guinda, borderRadius: 4 },
+        { label: "Total cuidadoras (%)", data: [52.61, 87.87, 60.94], backgroundColor: PALETTE.navy, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: dlBarV
+      },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { max: 112, ticks: { font: { size: 10 }, callback: v => v + "%" } }
+      }
+    }
+  });
+
+  // 10. Prestaciones Remuneradas %
+  destroyChart("chartPrestaciones");
+  charts["chartPrestaciones"] = new Chart(document.getElementById("chartPrestaciones"), {
+    type: "bar",
+    data: {
+      labels: DATA.prestaciones.indicadores,
+      datasets: [{ data: DATA.prestaciones[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 78, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 9.5 } } }
+      }
+    }
+  });
+
+  // 11. Perfil Edad Cuidadores %
+  destroyChart("chartPerfilEdad");
+  charts["chartPerfilEdad"] = new Chart(document.getElementById("chartPerfilEdad"), {
+    type: "bar",
+    data: {
+      labels: DATA.perfilEdad05.categorias,
+      datasets: [{ data: DATA.perfilEdad05[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 60, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 12. Indicadores Binarios %
+  destroyChart("chartBinarios");
+  const binData = DATA.binarios05[state.tema];
+  document.getElementById("tituloBinarios").textContent = `${state.tema} (${s})`;
+  charts["chartBinarios"] = new Chart(document.getElementById("chartBinarios"), {
+    type: "bar",
+    data: {
+      labels: binData.labels,
+      datasets: [{ data: binData[s], backgroundColor: cAct, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, datalabels: dlBarH },
+      scales: {
+        x: { max: 115, ticks: { font: { size: 10 }, callback: v => v + "%" } },
+        y: { ticks: { font: { size: 9 } } }
+      }
+    }
+  });
+
+  // 13-15. Gráficas ENUT 2024
+  const sEn = state.sexo;
+  const eEn = state.entidad;
+  const cEn = getColorSexo(sEn);
+  const horasLbl = (v) => v === null ? "n<5" : v.toFixed(1) + " h";
+  const dlHorasH = {
+    color: "#0f1f33", anchor: "end", align: "right", offset: 4,
+    font: { weight: "bold", size: 10 },
+    formatter: (v) => v === null ? "n<5" : v.toFixed(1) + " h"
+  };
+  const serieEdad = (ind) => ENUT_EDADES.map(ed => {
+    const v = enutHoras(sEn, eEn, ed)[ind];
+    return v == null ? null : v;
+  });
+
+  function renderDumbbell(id, labels, sin, con) {
+    destroyChart(id);
+    const rango = labels.map((_, i) => (sin[i] == null || con[i] == null) ? null : [sin[i], con[i]]);
+    const puntos = (arr) => arr.map((v, i) => v == null ? null : { x: v, y: labels[i] });
+    charts[id] = new Chart(document.getElementById(id), {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Intervalo",
+            data: rango,
+            backgroundColor: "rgba(0, 48, 87, 0.22)",
+            borderWidth: 0,
+            barThickness: 7,
+            borderRadius: 4
+          },
+          {
+            type: "scatter",
+            label: "Sin cuidados pasivos",
+            data: puntos(sin),
+            backgroundColor: PALETTE.navy,
+            pointRadius: 5,
+            pointHoverRadius: 6
+          },
+          {
+            type: "scatter",
+            label: "Con cuidados pasivos",
+            data: puntos(con),
+            backgroundColor: PALETTE.guinda,
+            pointRadius: 5,
+            pointHoverRadius: 6
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: {
+              boxWidth: 10,
+              font: { size: 10 },
+              filter: (item) => item.datasetIndex !== 0
+            }
+          },
+          datalabels: { display: false },
+          tooltip: {
+            filter: (item) => item.datasetIndex !== 0,
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x == null ? "n<5" : ctx.parsed.x.toFixed(1) + " h"}`
+            }
+          }
+        },
+        scales: {
+          x: { min: 0, max: 78, ticks: { font: { size: 10 }, callback: v => v + " h" } },
+          y: { type: "category", labels, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+  }
+
+  renderDumbbell("chartEnutEdad", ENUT_EDAD_LBL, serieEdad("sin"), serieEdad("con"));
+  renderDumbbell(
+    "chartEnutEntidad",
+    ENUT_ENT_LBL,
+    ENUT_ENTS.map(ent => enutHoras(sEn, ent, "Total").sin ?? null),
+    ENUT_ENTS.map(ent => enutHoras(sEn, ent, "Total").con ?? null)
+  );
+
+  const aeeVals = ENUT_AEE.map(cond => enutAee(sEn, eEn, cond, "con"));
+  destroyChart("chartEnutAee");
+  charts["chartEnutAee"] = new Chart(document.getElementById("chartEnutAee"), {
+    type: "bar",
+    data: {
+      labels: ENUT_AEE_LBL,
+      datasets: [{ data: aeeVals.map(c => c.valor), backgroundColor: cEn, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          ...dlHorasH,
+          formatter: (v, ctx) => aeeVals[ctx.dataIndex].estado === "na" ? "—" : horasLbl(v)
+        }
+      },
+      scales: {
+        x: { max: 78, ticks: { font: { size: 10 }, callback: v => v + " h" } },
+        y: { ticks: { font: { size: 9 } } }
+      }
+    }
+  });
+}
+
+// ============================================================================
+// LÓGICA DEL PANEL DESPLEGABLE (GUÍA DE LECTURA)
+// ============================================================================
+function renderDrawerContent() {
+  const body = document.getElementById("drawerBody");
+  let items = [];
+
+  if (state.drawerTab === "graficos") {
+    items = GUIDE_CONTENT.graficos[state.tab] || [];
+  } else if (state.drawerTab === "kpis") {
+    items = state.tab === "enut" ? GUIDE_CONTENT.kpisEnut : GUIDE_CONTENT.kpisEnasic;
+  } else {
+    items = GUIDE_CONTENT.modulos;
+  }
+
+  body.innerHTML = items.map(item => `
+    <article class="note-item ${item.color} ${state.highlightId === item.id ? "highlighted" : ""}" id="note-${item.id}">
+      <div class="note-item-head">
+        <span class="note-item-title">${item.title}</span>
+        <span class="note-item-src">${item.src}</span>
+      </div>
+      <p>${item.text}</p>
+    </article>
+  `).join("");
+
+  if (state.highlightId) {
+    const target = document.getElementById("note-" + state.highlightId);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function openGuideDrawer(subTab, highlightId) {
+  if (subTab) state.drawerTab = subTab;
+  state.highlightId = highlightId || null;
+  state.drawerOpen = true;
+
+  document.querySelectorAll(".d-subtab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.dtab === state.drawerTab);
+  });
+
+  renderDrawerContent();
+  document.getElementById("guideDrawer").classList.add("open");
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("btnOpenGuide").classList.add("active");
+}
+
+function closeGuideDrawer() {
+  state.drawerOpen = false;
+  state.highlightId = null;
+  document.getElementById("guideDrawer").classList.remove("open");
+  document.getElementById("drawerBackdrop").classList.remove("open");
+  document.getElementById("btnOpenGuide").classList.remove("active");
+}
+
+document.getElementById("btnOpenGuide").addEventListener("click", () => {
+  if (state.drawerOpen) closeGuideDrawer();
+  else openGuideDrawer("graficos", null);
+});
+
+document.getElementById("btnCloseDrawer").addEventListener("click", closeGuideDrawer);
+document.getElementById("drawerBackdrop").addEventListener("click", closeGuideDrawer);
+
+document.querySelectorAll(".d-subtab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.drawerTab = btn.dataset.dtab;
+    state.highlightId = null;
+    document.querySelectorAll(".d-subtab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderDrawerContent();
+  });
+});
+
+// Delegación de clics en botones (?) y tarjetas KPI
+document.addEventListener("click", (e) => {
+  const trigger = e.target.closest("[data-guide-id]");
+  if (!trigger) return;
+  e.stopPropagation();
+  openGuideDrawer(trigger.dataset.guideType, trigger.dataset.guideId);
+});
+
+// Tooltip breve al pasar el cursor por (?)
+const tooltipEl = document.getElementById("smartTooltip");
+document.addEventListener("mouseover", (e) => {
+  const btn = e.target.closest("[data-tip]");
+  if (!btn) return;
+  tooltipEl.textContent = btn.dataset.tip;
+  tooltipEl.classList.add("visible");
+});
+document.addEventListener("mousemove", (e) => {
+  if (!tooltipEl.classList.contains("visible")) return;
+  let left = e.clientX + 12;
+  let top = e.clientY + 12;
+  if (left + 250 > window.innerWidth) left = e.clientX - 250;
+  if (top + 50 > window.innerHeight) top = e.clientY - 45;
+  tooltipEl.style.left = Math.max(8, left) + "px";
+  tooltipEl.style.top = Math.max(8, top) + "px";
+});
+document.addEventListener("mouseout", (e) => {
+  if (e.target.closest("[data-tip]")) tooltipEl.classList.remove("visible");
+});
+
+function refreshApp() {
+  updateBanner();
+  renderKPIs();
+  renderAllCharts();
+  if (state.drawerOpen) renderDrawerContent();
+}
+
+// Pestañas laterales (4 módulos)
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const prev = state.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.tab = btn.dataset.tab;
+    document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+    document.getElementById("tab-" + state.tab).classList.add("active");
+    document.getElementById("temaFilterWrap").style.display = state.tab === "cuidadores" ? "block" : "none";
+    document.getElementById("entidadFilterWrap").style.display = state.tab === "enut" ? "block" : "none";
+    if (prev === "enut" || state.tab === "enut") renderKPIs();
+    updateBanner();
+    if (state.drawerOpen) renderDrawerContent();
+  });
+});
+
+// Filtro Sexo
+document.querySelectorAll(".seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sexo = btn.dataset.sexo;
+    refreshApp();
+  });
+});
+
+// Filtro Dimensión Cuidador
+document.getElementById("temaSelect").addEventListener("change", (e) => {
+  state.tema = e.target.value;
+  refreshApp();
+});
+
+// Filtro Entidad ENUT
+document.getElementById("entidadSelect").addEventListener("change", (e) => {
+  state.entidad = e.target.value;
+  refreshApp();
+});
+
+refreshApp();
+</script>
+</body>
+</html>
